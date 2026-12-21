@@ -39,11 +39,19 @@ class Page(HTMLParser):
         self.robots = ""
         self.formulas = []
         self.cards = 0
+        self.card_urls = []
+        self.awaiting_card_link = False
+        self.in_template = False
+        self.thumbnails = []
         self.feed_content = content
         self.feed(content)
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
+        if tag == "template":
+            self.in_template = True
+        if tag == "source" and attrs.get("srcset", "").startswith("/assets/thumbnails/"):
+            self.thumbnails.append(attrs["srcset"])
         if tag in ("script", "style"):
             self.skip_text = True
         if "id" in attrs:
@@ -54,6 +62,9 @@ class Page(HTMLParser):
             self.h1 += 1
         if tag == "a":
             self.links.append(attrs.get("href", ""))
+            if self.awaiting_card_link:
+                self.card_urls.append(unquote(attrs.get("href", "")))
+                self.awaiting_card_link = False
         if tag == "img":
             self.images.append(attrs)
         if tag == "script" and attrs.get("src"):
@@ -75,9 +86,13 @@ class Page(HTMLParser):
             if rel == "stylesheet":
                 self.styles.append(attrs.get("href", ""))
         if "article-card" in attrs.get("class", "").split():
-            self.cards += 1
+            self.awaiting_card_link = True
+            if not self.in_template:
+                self.cards += 1
 
     def handle_endtag(self, tag):
+        if tag == "template":
+            self.in_template = False
         if tag in ("script", "style"):
             self.skip_text = False
 
@@ -116,7 +131,7 @@ for file in SITE.rglob("*.html"):
         check(image.get("decoding") == "async", f"Missing async image decoding: {relative}")
         check(image.get("loading") in ("eager", "lazy"), f"Missing image loading: {relative}")
         check("latex.codecogs.com" not in image.get("src", ""), f"Remote formula remains: {relative}")
-    for resource in page.scripts + page.styles:
+    for resource in page.scripts + page.styles + page.thumbnails:
         check(resource.startswith("/"), f"Unexpected external script/style: {relative} {resource}")
         check(target_path(resource).is_file(), f"Missing script/style: {relative} {resource}")
 
@@ -160,7 +175,16 @@ check(all(item["content"] for item in documents), "Empty article content in sear
 for item in documents:
     check(target_path(item["url"]).is_file(), f"Search link missing: {item['url']}")
     check("胶粘剂" not in item["title"] + item["content"] + " ".join(item["categories"]), f"Old terminology remains in search: {item['title']}")
-check(pages[(SITE / "index.html").resolve()].cards == 8, "Homepage should show eight recent posts")
+home = pages[(SITE / "index.html").resolve()]
+check(home.cards == min(8, len(documents)), "Homepage should initially show eight recent posts")
+check(home.card_urls == [unquote(item["url"]) for item in documents], "Filtered feed must include every listed article in order")
+check(not (SITE / "preview.py").exists(), "Preview tools must not be published")
+for file, page in pages.items():
+    is_post = 'class="article-body"' in page.feed_content
+    check(any(path.endswith("/article.js") for path in page.scripts) == is_post, f"Incorrect reading script: {file}")
+    check(any(path.endswith("/home.js") for path in page.scripts) == (page is home), f"Incorrect homepage script: {file}")
+    if is_post and re.search(r"<h[23]\b", page.feed_content):
+        check("article-toc-list" in page.ids, f"Missing static table of contents: {file}")
 check("test1" not in {item["title"] for item in documents}, "Test post leaked into search")
 
 ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}

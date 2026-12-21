@@ -3,15 +3,15 @@ name: Build and deploy Jekyll site to GitHub Pages
 on:
   push:
     branches: ["main"]
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,14 +25,17 @@ jobs:
         with:
           ruby-version: '3.2'
           bundler-cache: true
-      - name: Install dependencies
-        run: bundle install
-      - name: Build with Jekyll
-        run: bundle exec jekyll build
-      - name: Setup Node for search checks
+      - name: Setup Node for images and tests
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+      - name: Optimize avatar and category covers
+        run: |
+          npm ci --ignore-scripts
+          npm run images
+      - name: Build with Jekyll
+        run: bundle exec jekyll build
       - name: Setup Python for page checks
         uses: actions/setup-python@v5
         with:
@@ -43,11 +46,13 @@ jobs:
           node --test tests/*.test.cjs
           python scripts/verify_site.py
       - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: "_site/"
 
   deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     permissions:
       pages: write

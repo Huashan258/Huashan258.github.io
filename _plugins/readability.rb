@@ -66,9 +66,28 @@ module HuashanReadability
     html = html.gsub(/<p>\s*(<span class="math-inline" data-math="[^"]*">.*?<\/span>)\s*<\/p>/m) do
       "<p>#{$1.sub('class="math-inline"', 'class="math-block"')}</p>"
     end
+    sections = []
+    html = html.gsub(/<h([23])\b([^>]*)>(.*?)<\/h\1>/m) do |heading|
+      level, attributes, content = Regexp.last_match.captures
+      id = attributes[/\bid=["']([^"']+)["']/, 1]
+      unless id
+        id = "section-#{sections.length + 1}"
+        heading = heading.sub(">", %( id="#{id}">))
+      end
+      sections << { "id" => CGI.unescapeHTML(id), "title" => text(content), "level" => level }
+      heading
+    end
+    document.data["sections"] = sections
     document.content = html
   end
 end
+
+module HuashanSearchFilters
+  def search_text(html)
+    HuashanReadability.text(html)
+  end
+end
+Liquid::Template.register_filter(HuashanSearchFilters)
 
 Jekyll::Hooks.register :documents, :pre_render do |document|
   HuashanReadability.prepare(document)

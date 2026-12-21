@@ -11,9 +11,12 @@ def main():
     parser.add_argument("--port", type=int, default=4000)
     parser.add_argument("--no-browser", action="store_true")
     options = parser.parse_args()
-    directory = Path(__file__).resolve().parent / "preview"
+    root = Path(__file__).resolve().parent
+    directory = root / "_site"
     if not (directory / "index.html").is_file():
-        parser.error("Extract the complete ZIP first; the preview directory is missing.")
+        directory = root / "preview"
+    if not (directory / "index.html").is_file():
+        parser.error("Run 'bundle exec jekyll build' first or supply a preview/ directory.")
     handler = partial(SimpleHTTPRequestHandler, directory=str(directory))
     try:
         server = ThreadingHTTPServer(("127.0.0.1", options.port), handler)

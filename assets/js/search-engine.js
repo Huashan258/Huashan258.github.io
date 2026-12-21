@@ -19,6 +19,41 @@
       };
     });
   }
+  // Map normalized matches back to the original text (e.g. ㎜ expands to "mm").
+  function highlightParts(value, query) {
+    var text = String(value || '').replace(/\s+/g, ' ').trim();
+    var normalized = normalize(text);
+    var words = normalize(query).slice(0, 120).split(' ').filter(Boolean);
+    var offsets = [];
+    if (normalized.length !== text.length) {
+      var position = 0;
+      for (var character of text) {
+        var length = character.normalize('NFKC').toLowerCase().length;
+        for (var i = 0; i < length; i++) offsets.push(position);
+        position += character.length;
+      }
+      offsets.push(position);
+    }
+    var parts = [];
+    var cursor = 0;
+    while (cursor < normalized.length) {
+      var start = normalized.length;
+      var end = start;
+      words.forEach(function (word) {
+        var index = normalized.indexOf(word, cursor);
+        if (index >= 0 && (index < start || (index === start && index + word.length > end))) {
+          start = index;
+          end = index + word.length;
+        }
+      });
+      while (offsets.length && end < normalized.length && offsets[end] === offsets[end - 1]) end++;
+      var slice = function (a, b) { return offsets.length ? text.slice(offsets[a], offsets[b]) : text.slice(a, b); };
+      if (start > cursor) parts.push({text: slice(cursor, start), match: false});
+      if (end > start) parts.push({text: slice(start, end), match: true});
+      cursor = end;
+    }
+    return parts;
+  }
   function snippet(content, query) {
     var text = String(content || '').replace(/\s+/g, ' ').trim();
     var words = normalize(query).split(' ');
@@ -52,5 +87,5 @@
     });
     return typeof limit === 'number' ? results.slice(0, limit) : results;
   }
-  return { normalize: normalize, prepare: prepare, search: search, snippet: snippet };
+  return { normalize: normalize, prepare: prepare, search: search, snippet: snippet, highlightParts: highlightParts };
 }));

@@ -35,7 +35,10 @@ test('English, full-width characters and 黏/粘 are normalized', () => {
 });
 test('adhesive articles use 胶黏剂 in titles, bodies, categories and canonical URLs', () => {
   const adhesives = documents.filter(doc => doc.categories.includes('胶黏剂'));
-  assert.equal(adhesives.length, 20);
+  const urls = new Set(adhesives.map(doc => decodeURI(doc.url)));
+  for (const url of require('../baseline-urls.json').filter(url => url.startsWith('/胶黏剂/'))) {
+    assert(urls.has(url), 'Missing original adhesive article: ' + url);
+  }
   assert(adhesives.some(doc => doc.title === '胶黏剂概论'));
   for (const doc of documents) {
     assert(!JSON.stringify(doc).includes('胶粘剂'), 'Old terminology in ' + doc.title);
@@ -44,6 +47,16 @@ test('adhesive articles use 胶黏剂 in titles, bodies, categories and canonica
     assert(decodeURI(doc.url).startsWith('/胶黏剂/'));
     assert(!decodeURI(doc.url).includes('胶粘剂'));
   }
+});
+test('result highlights preserve original text and prefer the longest matching term', () => {
+  const text = '㎜ 胶黏剂与胶接 <Flask> １+２';
+  const parts = engine.highlightParts(text, '胶 胶粘剂 ｆｌａｓｋ 1+2 mm');
+  assert.equal(parts.map(part => part.text).join(''), text);
+  assert.deepEqual(parts.filter(part => part.match).map(part => part.text), ['㎜', '胶黏剂', '胶', 'Flask', '１+２']);
+});
+test('search text matches what the reader sees', () => {
+  assert(titles('Politics & Death').includes('Acrania(band)'));
+  assert(!documents.some(doc => doc.content.includes('&amp;')));
 });
 test('blank and missing keywords return no results', () => {
   assert.deepEqual(titles('  '), []);

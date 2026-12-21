@@ -1,6 +1,10 @@
-{% assign post = include.post %}
-<article class="article-card">
-  <div class="article-card-meta"><span>{{ post.categories | first }}</span><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y-%m-%d" }}</time></div>
-  <h3><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
-  <p>{{ post.description | default: post.excerpt | strip_html | normalize_whitespace | truncate: 90 }}</p>
+{% assign post = include.post %}{% assign name = post.categories | first %}{% assign group = site.data.category_catalog[name].group_id | default: 'other' %}
+<article class="article-card" data-group="{{ group }}">
+  <div class="article-card-meta">
+    <span class="tag">{{ name | default: '其他记录' | escape }}</span>
+    <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y.%m.%d" }}</time>
+    <span>·</span><span>{{ post.reading_minutes | default: 1 }} 分钟阅读</span>
+  </div>
+  <h3><a href="{{ post.url | relative_url }}">{{ post.title | escape }}{% include icon.html name="arrow" %}</a></h3>
+  <p>{{ post.description | default: post.excerpt | strip_html | normalize_whitespace | truncate: 90 | escape }}</p>
 </article>

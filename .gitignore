@@ -5,4 +5,5 @@ _site/
 .bundle/
 vendor/bundle/
 node_modules/
+assets/thumbnails/
 __pycache__/

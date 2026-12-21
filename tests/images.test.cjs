@@ -13,6 +13,8 @@ test('failed optional images restore the avatar or the plain category card', () 
       addEventListener(event, callback) {this.handlers[event] = callback;}};
   }
   const avatar = image(true, 44);
+  let source = {remove() {source = null;}};
+  avatar.parentElement = {querySelector: () => source};
   const lazyCover = image(false, 0, cover);
   const cachedFailure = image(true, 0);
   const document = {
@@ -24,6 +26,9 @@ test('failed optional images restore the avatar or the plain category card', () 
   assert.equal(avatar.hidden, false);
   assert.equal(cover.hidden, false, 'not-yet-loaded lazy covers must remain visible');
   assert.equal(cachedFailure.hidden, true);
+  avatar.handlers.error();
+  assert.equal(source, null);
+  assert.equal(avatar.hidden, false, 'try the original image after a thumbnail error');
   avatar.handlers.error();
   assert.equal(avatar.hidden, true);
   lazyCover.handlers.error();

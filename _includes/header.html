@@ -1,0 +1,31 @@
+<header class="site-header">
+  <div class="header-inner">
+    <a class="site-brand" href="{{ '/' | relative_url }}" aria-label="华扇首页">
+      <span class="brand-mark" aria-hidden="true">扇{% if site.data.brand_avatar %}<picture>
+        {% if site.data.avatar_thumbnail %}<source type="image/webp" srcset="{{ site.data.avatar_thumbnail | relative_url }}">{% endif %}
+        <img class="brand-avatar" src="{{ site.data.brand_avatar | relative_url | escape }}" alt="" width="44" height="44" decoding="async" loading="eager" data-fallback-image>
+      </picture>{% endif %}</span>
+      <strong>华扇的小家</strong>
+    </a>
+    <button class="menu-toggle icon-button" type="button" aria-controls="site-navigation" aria-expanded="false" aria-label="展开导航">{% include icon.html name="menu" %}</button>
+    <nav id="site-navigation" aria-label="主导航">
+      <a href="{{ '/' | relative_url }}"{% if page.url == '/' %} aria-current="page"{% endif %}>首页</a>
+      <a href="{{ '/categories/' | relative_url }}"{% if page.url contains '/categories/' %} aria-current="page"{% endif %}>文章分类</a>
+      <a href="{{ '/archives/' | relative_url }}"{% if page.url == '/archives/' %} aria-current="page"{% endif %}>全部文章</a>
+      <a href="{{ '/about/' | relative_url }}"{% if page.url == '/about/' %} aria-current="page"{% endif %}>关于华扇</a>
+    </nav>
+    <div class="site-search" role="search" data-index-url="{{ '/assets/search.json' | relative_url }}">
+      <label class="sr-only" for="search-input">搜索文章</label>
+      {% include icon.html name="search" %}
+      <input type="search" id="search-input" placeholder="搜索文章…" autocomplete="off" aria-controls="search-results">
+      <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+      <div class="search-results" id="search-results" aria-label="搜索结果" hidden>
+        <p id="search-status" role="status" aria-live="polite"></p>
+        <ul id="search-list"></ul>
+      </div>
+    </div>
+    <button class="icon-button theme-toggle" type="button" aria-label="切换深浅色" hidden>{% include icon.html name="moon" %}{% include icon.html name="sun" %}</button>
+    <a class="icon-button rss" href="{{ '/feed.xml' | relative_url }}" aria-label="RSS 订阅" title="RSS 订阅">{% include icon.html name="rss" %}</a>
+  </div>
+  {% if page.layout == 'post' %}<div class="reading-progress" aria-hidden="true"></div>{% endif %}
+</header>

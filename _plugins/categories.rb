@@ -18,12 +18,23 @@ module HuashanCategories
     nil
   end
 
+  # Use only derivatives of the current file, even if an image was replaced in place.
+  def self.thumbnail(site, path, role)
+    return unless path && path.match?(/\.(png|jpe?g)\z/i)
+
+    source = File.join(site.source, URI::DEFAULT_PARSER.unescape(path))
+    key = Digest::SHA256.file(source).hexdigest[0, 16]
+    url = "/assets/thumbnails/#{role}-#{key}.webp"
+    url if File.file?(File.join(site.source, url))
+  end
+
   class Generator < Jekyll::Generator
     safe false
     priority :normal
 
     def generate(site)
       site.data["brand_avatar"] = HuashanCategories.optional_image(site, site.config["avatar"])
+      site.data["avatar_thumbnail"] = HuashanCategories.thumbnail(site, site.data["brand_avatar"], "avatar")
       visible_posts = site.posts.docs.reject { |post| post.data["listed"] == false }
       topics = site.data["topics"] || []
       settings = site.data["categories"] || {}
@@ -50,6 +61,7 @@ module HuashanCategories
         entry = {
           "name" => name, "url" => url, "count" => posts.size,
           "description" => description, "image" => image,
+          "thumbnail" => HuashanCategories.thumbnail(site, image, "cover"),
           "aliases" => aliases,
           "symbol" => group ? group["symbol"] : "记",
           "group_id" => group ? group["id"] : "other",

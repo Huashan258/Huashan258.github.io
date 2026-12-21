@@ -1,7 +1,19 @@
 (function () {
   'use strict';
+  var theme = document.querySelector('.theme-toggle');
+  if (theme) {
+    theme.hidden = false;
+    theme.addEventListener('click', function () {
+      var root = document.documentElement;
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.dataset.theme = dark ? 'light' : 'dark';
+      try { localStorage.setItem('huashan-theme', root.dataset.theme); } catch {}
+    });
+  }
   document.querySelectorAll('img[data-fallback-image]').forEach(function (image) {
     function useDefault() {
+      var source = image.parentElement && image.parentElement.querySelector('source');
+      if (source) { source.remove(); return; }
       var cover = image.closest('[data-optional-cover]');
       (cover || image).hidden = true;
     }
@@ -39,11 +51,27 @@
   var timer = null;
   var sequence = 0;
   var composing = false;
-  function closeSearch() { if (panel) panel.hidden = true; }
+  function closeSearch() {
+    sequence += 1;
+    window.clearTimeout(timer);
+    panel.hidden = true;
+  }
+  function highlighted(className, text, query) {
+    var container = document.createElement('span');
+    container.className = className;
+    window.HuashanSearch.highlightParts(text, query).forEach(function (part) {
+      if (!part.match) { container.append(part.text); return; }
+      var mark = document.createElement('mark');
+      mark.textContent = part.text;
+      container.append(mark);
+    });
+    return container;
+  }
   function loadIndex() {
     if (prepared) return Promise.resolve(prepared);
     if (pending) return pending;
-    pending = fetch(searchRoot.dataset.indexUrl, { credentials: 'same-origin' }).then(function (response) {
+    pending = Promise.all([import('./search-engine.js'), fetch(searchRoot.dataset.indexUrl, { credentials: 'same-origin' })]).then(function (resources) {
+      var response = resources[1];
       if (!response.ok) throw new Error('Search index unavailable');
       return response.json();
     }).then(function (documents) {
@@ -56,27 +84,22 @@
   function render(query, current) {
     if (!query.trim()) { closeSearch(); list.replaceChildren(); return; }
     panel.hidden = false;
+    panel.scrollTop = 0;
     status.textContent = '正在搜索…';
     list.replaceChildren();
     loadIndex().then(function (documents) {
       if (current !== sequence || !input.value.trim()) return;
       var results = window.HuashanSearch.search(documents, query);
-      status.textContent = results.length ? '找到 ' + results.length + ' 篇文章' + (results.length > 20 ? '，显示前 20 篇' : '') : '没有找到相关文章，试试更短的关键词。';
+      status.textContent = results.length ? '找到 ' + results.length + ' 篇文章' : '没有找到相关文章，试试更短的关键词。';
       var fragment = document.createDocumentFragment();
-      results.slice(0, 20).forEach(function (result) {
+      results.forEach(function (result) {
         var item = document.createElement('li');
         var link = document.createElement('a');
         link.href = result.document.url;
-        var title = document.createElement('span');
-        title.className = 'search-result-title';
-        title.textContent = result.document.title;
-        var meta = document.createElement('span');
-        meta.className = 'search-result-meta';
-        meta.textContent = (result.document.categories || []).join(' · ') + ' · ' + result.document.date;
-        var excerpt = document.createElement('span');
-        excerpt.className = 'search-result-snippet';
-        excerpt.textContent = result.snippet;
-        link.append(title, meta, excerpt);
+        var meta = (result.document.categories || []).join(' · ') + ' · ' + result.document.date;
+        link.append(highlighted('search-result-title', result.document.title, query),
+          highlighted('search-result-meta', meta, query),
+          highlighted('search-result-snippet', result.snippet, query));
         item.append(link);
         fragment.append(item);
       });
@@ -89,24 +112,24 @@
   function schedule() {
     sequence += 1;
     window.clearTimeout(timer);
+    list.replaceChildren();
     if (composing) return;
     var current = sequence;
     var query = input.value;
     timer = window.setTimeout(function () { render(query, current); }, 100);
   }
-  if (input && panel && searchRoot && window.HuashanSearch) {
+  if (input && panel && searchRoot) {
     input.addEventListener('input', schedule);
     input.addEventListener('compositionstart', function () { composing = true; sequence += 1; window.clearTimeout(timer); });
     input.addEventListener('compositionend', function () { composing = false; schedule(); });
     input.addEventListener('focus', function () {
+      closeMenu();
       loadIndex().catch(function () {});
-      if (input.value.trim()) schedule();
+      if (input.value.trim() && panel.hidden) schedule();
     });
     input.addEventListener('keydown', function (event) {
       if (composing || event.isComposing) return;
       if (event.key === 'Escape') {
-        sequence += 1;
-        window.clearTimeout(timer);
         input.value = '';
         closeSearch();
       }
@@ -124,10 +147,13 @@
       var index = links.indexOf(document.activeElement);
       if (event.key === 'ArrowDown' && index >= 0) { event.preventDefault(); links[Math.min(index + 1, links.length - 1)].focus(); }
       if (event.key === 'ArrowUp' && index >= 0) { event.preventDefault(); if (index === 0) input.focus(); else links[index - 1].focus(); }
-      if (event.key === 'Escape') { sequence += 1; window.clearTimeout(timer); input.value = ''; closeSearch(); input.focus(); }
+      if (event.key === 'Escape') { input.value = ''; closeSearch(); input.focus(); }
     });
     document.addEventListener('click', function (event) {
-      if (!searchRoot.contains(event.target)) { sequence += 1; window.clearTimeout(timer); closeSearch(); }
+      if (!searchRoot.contains(event.target)) closeSearch();
+    });
+    document.addEventListener('focusin', function (event) {
+      if (!searchRoot.contains(event.target)) closeSearch();
     });
     document.addEventListener('keydown', function (event) {
       var target = event.target;
@@ -135,26 +161,6 @@
       if (event.key === '/' && !editable) { event.preventDefault(); input.focus(); }
       if (event.key === 'Escape') closeMenu();
     });
-  }
-  var article = document.querySelector('.article-body');
-  var toc = document.querySelector('.article-toc');
-  var tocList = document.getElementById('article-toc-list');
-  if (article && toc && tocList) {
-    var headings = Array.from(article.querySelectorAll('h2, h3'));
-    headings.forEach(function (heading, index) {
-      if (!heading.id) heading.id = 'section-' + (index + 1);
-      var item = document.createElement('li');
-      if (heading.tagName === 'H3') item.className = 'toc-subheading';
-      var link = document.createElement('a');
-      link.href = '#' + encodeURIComponent(heading.id);
-      link.textContent = heading.textContent.trim();
-      item.append(link);
-      tocList.append(item);
-    });
-    if (headings.length) {
-      toc.hidden = false;
-      if (window.matchMedia('(max-width: 580px)').matches) toc.open = false;
-    }
   }
   document.querySelectorAll('.article-body table, .page-body table').forEach(function (table) {
     if (table.parentElement.classList.contains('table-scroll')) return;
@@ -166,26 +172,4 @@
     table.before(wrapper);
     wrapper.append(table);
   });
-  if (article && window.katex) {
-    article.querySelectorAll('[data-math]').forEach(function (element) {
-      window.katex.render(element.dataset.math, element, {
-        displayMode: element.classList.contains('math-block'),
-        throwOnError: false,
-        strict: 'ignore',
-        trust: false
-      });
-    });
-  }
-  if (article && typeof window.renderMathInElement === 'function') {
-    window.renderMathInElement(article, {
-      delimiters: [
-        { left: '$$', right: '$$', display: true },
-        { left: '$', right: '$', display: false },
-        { left: '\\(', right: '\\)', display: false },
-        { left: '\\[', right: '\\]', display: true }
-      ],
-      ignoredClasses: ['no-math', 'math-inline', 'math-block'],
-      throwOnError: false
-    });
-  }
 }());

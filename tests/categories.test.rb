@@ -1,5 +1,6 @@
 # Test custom-image rendering and new categories with real Jekyll reads.
 require "jekyll"
+require "json"
 require "tmpdir"
 require "fileutils"
 require_relative "../_plugins/categories"
@@ -33,17 +34,15 @@ Dir.mktmpdir("huashan-category-checks-") do |temporary|
   check(!overview.include?("does-not-exist.png"), "Missing cover should keep the default card")
   check(overview.include?('id="category-胶粘剂"'), "Old category bookmark must keep working")
   check(URI::DEFAULT_PARSER.unescape(overview).include?('href="/categories/胶黏剂/"'), "Category cards must link to the canonical name")
-  adhesives = site.posts.docs.select { |post| post.data["categories"].include?("胶黏剂") }
-  check(adhesives.size == 20, "All adhesive articles must share the canonical category")
+  baseline = JSON.parse(File.read(File.join(ROOT, "baseline-urls.json")))
   aliases = site.pages.select { |page| page.data["redirect_to"] }
-  check(aliases.size == adhesives.size + 1, "Old article and category URLs must all be preserved")
-  adhesives.each do |post|
-    old_url = post.data.fetch("redirect_from").first
+  baseline.grep(%r{^/胶粘剂/}).each do |old_url|
+    canonical = old_url.gsub("胶粘剂", "胶黏剂")
     redirect = aliases.find { |page| URI::DEFAULT_PARSER.unescape(page.url) == old_url }
-    check(redirect && redirect.data["redirect_to"] == post.url, "Old article URL must reach its matching article")
+    check(redirect && URI::DEFAULT_PARSER.unescape(redirect.data["redirect_to"]) == canonical, "Bad redirect: #{old_url}")
     html = File.read(redirect.destination(site.dest))
     check(html.include?('name="robots" content="noindex, follow"'), "Alias pages must not compete in search engines")
-    check(URI::DEFAULT_PARSER.unescape(html).include?(%(content="0;url=#{URI::DEFAULT_PARSER.unescape(post.url)}")), "Alias pages must refresh to the canonical article")
+    check(URI::DEFAULT_PARSER.unescape(html).include?(%(content="0;url=#{canonical}")), "Alias pages must refresh to the canonical article")
   end
   category_alias = aliases.find { |page| URI::DEFAULT_PARSER.unescape(page.url) == "/categories/胶粘剂/" }
   check(category_alias && URI::DEFAULT_PARSER.unescape(category_alias.data["redirect_to"]) == "/categories/胶黏剂/", "Old category URL must reach the renamed category")

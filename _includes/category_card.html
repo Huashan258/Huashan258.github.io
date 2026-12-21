@@ -2,7 +2,7 @@
 <article class="category-card" id="category-{{ category.name | slugify: 'raw' | escape }}">
   {% for alias in category.aliases %}<span id="category-{{ alias | slugify: 'raw' | escape }}" aria-hidden="true"></span>{% endfor %}
   <a class="category-card-link" href="{{ category.url | relative_url }}">
-    {% if category.image %}<span class="category-cover" data-optional-cover><img src="{{ category.image | relative_url | escape }}" alt="" width="640" height="400" decoding="async" loading="lazy" data-fallback-image></span>{% endif %}
+    {% include cover.html category=category %}
     <div class="category-card-body">
       <span class="topic-symbol" aria-hidden="true">{{ category.symbol | escape }}</span>
       <span class="topic-count">{{ category.count }} 篇文章</span>
