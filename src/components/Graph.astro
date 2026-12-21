@@ -1,0 +1,100 @@
+---
+import { asset } from '../lib/content';
+import { categories, visible, connected } from '../lib/content';
+const nodes = [
+  ...categories.map((c, i) => ({
+    title: c.name,
+    url: c.url,
+    x: 150 + 300 * (i % 4),
+    y: 140 + 270 * Math.floor(i / 4),
+    group: i,
+    category: true,
+  })),
+  ...visible.map((p) => {
+    const i = categories.findIndex((c) => c.name === p.categories[0]),
+      all = categories[i].posts;
+    const angle = (2 * Math.PI * all.indexOf(p)) / all.length - Math.PI / 2;
+    return {
+      title: p.title,
+      url: p.url,
+      x: 150 + 300 * (i % 4) + 112 * Math.cos(angle),
+      y: 140 + 270 * Math.floor(i / 4) + 100 * Math.sin(angle),
+      group: i,
+      category: false,
+    };
+  }),
+];
+function lines(title: string) {
+  if (title.length <= 5) return [title];
+  const cut = title.indexOf('(') > 0 ? title.indexOf('(') : Math.ceil(title.length / 2);
+  return [title.slice(0, cut), title.slice(cut)];
+}
+const edges = visible.flatMap((p, i) => {
+  const j = i + categories.length;
+  return [
+    [j, nodes[j].group],
+    ...connected(p)
+      .map((o) => visible.indexOf(o) + categories.length)
+      .filter((k) => k > j)
+      .map((k) => [j, k]),
+  ];
+});
+---
+
+<p>大节点是分类，小节点是文章。金线连接相关笔记。拖动画布或节点，点击标题阅读。</p>
+<div id="graph" class="panel">
+  <div class="flex flex-wrap items-center gap-3">
+    <select aria-label="定位知识节点">
+      {nodes.map((n, i) => (
+        <option value={i}>
+          {n.category ? '▣ ' : ''}
+          {n.title}
+        </option>
+      ))}
+    </select>
+    <button data-zoom="1.3" aria-label="放大图谱">
+      ＋
+    </button>
+    <button data-zoom=".77" aria-label="缩小图谱">
+      −
+    </button>
+    <button data-zoom="0">复位</button>
+  </div>
+  <svg viewBox={'0 0 1200 ' + Math.ceil(categories.length / 4) * 270} aria-label="文章关系图">
+    <g class="map">
+      {edges.map(([a, b]) => (
+        <line
+          data-a={a}
+          data-b={b}
+          x1={nodes[a].x}
+          y1={nodes[a].y}
+          x2={nodes[b].x}
+          y2={nodes[b].y}
+          class={nodes[b].category ? 'branch' : 'connection'}
+        />
+      ))}
+      {nodes.map((n, i) => (
+        <a
+          href={n.url}
+          data-node={i}
+          class:list={{ dense: !n.category && categories[n.group].posts.length > 7 }}
+          transform={'translate(' + n.x + ' ' + n.y + ')'}
+        >
+          <title>{n.title}</title>
+          <circle r={n.category ? 43 : 11} class={n.category ? 'root-node' : 'leaf'} />
+          <text y={n.category ? 5 : 29} text-anchor="middle">
+            {n.category
+              ? lines(n.title).map((label, row) => (
+                  <tspan x="0" y={lines(n.title).length === 1 ? 5 : row * 17 - 4}>
+                    {label}
+                  </tspan>
+                ))
+              : n.title.slice(0, 7) + (n.title.length > 7 ? '…' : '')}
+          </text>
+        </a>
+      ))}
+    </g>
+  </svg>
+  <div id="neighbors" aria-live="polite"></div>
+</div>
+<script is:inline type="module" src={asset('/assets/js/graph.js')}></script>

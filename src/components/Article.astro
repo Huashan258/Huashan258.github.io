@@ -1,0 +1,182 @@
+---
+import { asset } from '../lib/content';
+import { category, connected, recommend, garden, config, type Post } from '../lib/content';
+import Calculator from './Calculator.astro';
+import Picture from './Picture.astro';
+const { post: p } = Astro.props as { post: Post };
+const cat = p.listed ? category(p) : undefined;
+const series = cat?.posts || [],
+  idx = series.indexOf(p);
+const prev = series[idx - 1],
+  next = series[idx + 1];
+const related = connected(p),
+  suggestions = recommend(p);
+const tool: Record<string, string> = {
+  木材与水分: 'wood',
+  崩铁伤害简析: 'game',
+  液压动力元件: 'pressure',
+  胶黏剂的组成: 'blend',
+  误差分析: 'error',
+};
+const cover = p.cover || cat?.cover;
+---
+
+<nav class="breadcrumbs">
+  <a href="/">首页</a> / <a href={cat?.url || '/archives/'}>{cat?.name || '全部文章'}</a> / 正文
+</nav>
+<div class:list={['reading-layout', { 'has-course': series.length > 1 }]}>
+  {series.length > 1 && (
+    <aside class="chapters course" data-course={cat?.name}>
+      <details open>
+        <summary>
+          {cat?.name} · {series.length} 篇
+        </summary>
+        <div class="progress-box js-only">
+          <span></span>
+          <progress max={series.length} value="0"></progress>
+        </div>
+        <ol>
+          {series.map((s, i) => (
+            <li>
+              <a href={s.url} data-chapter={s.url} aria-current={s === p ? 'page' : undefined}>
+                <small>{String(i + 1).padStart(2, '0')}</small> {s.title}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </aside>
+  )}
+  <article class="post" data-url={p.url} data-title={p.title} data-listed={String(p.listed)}>
+    <header class="article-heading">
+      <p class="eyebrow">
+        {cat?.name} {idx >= 0 && ' / 第 ' + (idx + 1) + ' 章'}
+      </p>
+      <h1
+        data-pagefind-meta="title"
+        data-pagefind-weight="10"
+        data-pagefind-body={p.listed ? 'true' : undefined}
+      >
+        {p.title}
+      </h1>
+      <p class="article-meta">
+        {p.date} · {config.author} · {p.words.toLocaleString('zh-CN')} 字 · 约 {p.minutes} 分钟
+      </p>
+      {p.data.last_modified_at && <p class="article-meta">更新于 {p.data.last_modified_at}</p>}
+      {cover && (
+        <div class="story-cover">
+          <Picture value={cover} />
+        </div>
+      )}
+      {p.listed && (
+        <div class="reader-actions js-only">
+          <button id="star">☆ 收藏</button>
+          <button id="done">标为已读</button>
+          <button id="offline">离线保存</button>
+          <button id="pdf">打印 / PDF</button>
+          <details>
+            <summary>排版</summary>
+            <div class="type-panel panel">
+              {[
+                ['size', '字号', 15, 24, 1, 18],
+                ['line-height', '行距', 1.4, 2.4, 0.1, 1.9],
+                ['measure', '行宽', 520, 920, 20, 760],
+              ].map(([key, label, min, max, step, value]) => (
+                <label>
+                  {label}
+                  <input type="range" data-setting={key} min={min} max={max} step={step} value={value} />
+                  <output>{value}</output>
+                </label>
+              ))}
+              <button id="reset-type">恢复默认</button>
+            </div>
+          </details>
+          <span role="status" id="save-note"></span>
+        </div>
+      )}
+    </header>
+    {p.sections.length > 0 && (
+      <details class="article-toc" open>
+        <summary>文章目录</summary>
+        <nav aria-label="文章目录">
+          <ol id="article-toc-list">
+            {p.sections.map((s) => (
+              <li class={s.level === 3 ? 'toc-subheading' : ''}>
+                <a href={'#' + encodeURIComponent(s.id)}>{s.title}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </details>
+    )}
+    <div class="post-content">
+      {p.categories.includes('食物') && <Calculator kind="recipe" recipe={garden.recipes[p.title]} />}
+      {tool[p.title] && <Calculator kind={tool[p.title]} />}
+      <div class="article-body" data-pagefind-body={p.listed ? 'true' : undefined} set:html={p.html} />
+      {p.terms.length > 0 && (
+        <details class="glossary">
+          <summary>术语卡片 · {p.terms.length}</summary>
+          <dl>
+            {p.terms.map((term) => (
+              <div>
+                <dt>{term}</dt>
+                <dd>{garden.terms[term]}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+      {p.listed && (
+        <Fragment>
+          <div class="related">
+            {[
+              [related, '双向链接'],
+              [suggestions, '延伸阅读'],
+            ].map(
+              ([items, label]) =>
+                Array.isArray(items) &&
+                items.length > 0 && (
+                  <section>
+                    <h2>{label}</h2>
+                    {items.map((o) => (
+                      <a href={o.url}>{o.title} ↗</a>
+                    ))}
+                  </section>
+                ),
+            )}
+          </div>
+          <nav class="article-pagination">
+            {prev ? (
+              <a href={prev.url}>
+                <span>← 上一篇</span>
+                {prev.title}
+              </a>
+            ) : (
+              <div />
+            )}
+            {next && (
+              <a href={next.url}>
+                <span>下一篇 →</span>
+                {next.title}
+              </a>
+            )}
+          </nav>
+        </Fragment>
+      )}
+      <p class="article-return">
+        <a href={cat?.url || '/archives/'}>← 返回目录</a>
+        <a href="#top">回到顶部 ↑</a>
+      </p>
+    </div>
+  </article>
+</div>
+<dialog id="lightbox">
+  <button data-close aria-label="关闭图片">
+    ✕
+  </button>
+  <div>
+    <img alt="" width="1" height="1" loading="lazy" decoding="async" />
+  </div>
+  <button id="zoom-image">放大 / 适应屏幕</button>
+</dialog>
+<script is:inline type="module" src={asset('/assets/js/reader.js')}></script>

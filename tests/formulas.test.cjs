@@ -21,6 +21,7 @@ test('remote formula images become valid local KaTeX formulas', () => {
   for (const file of walk(path.join(root, '_site')).filter(file => file.endsWith('.html'))) {
     for (const match of fs.readFileSync(file, 'utf8').matchAll(/data-math="([^"]*)"/g)) {
       const tex = unescape(match[1]);
+      assert.doesNotMatch(tex, /(?<!\\)%/, 'unescaped % would truncate the equation');
       assert.doesNotThrow(() => katex.renderToString(tex, {throwOnError: true, strict: 'ignore', trust: false}), path.relative(root, file));
       converted++;
     }

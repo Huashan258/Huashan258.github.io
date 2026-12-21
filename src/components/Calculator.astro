@@ -1,0 +1,79 @@
+---
+const { kind, recipe } = Astro.props;
+const tools: Record<string, [string, string, Array<[string, number]>]> = {
+  wood: [
+    '木材含水率',
+    '湿重减去绝干质量，再除以绝干质量。',
+    [
+      ['湿重 / g', 125],
+      ['绝干质量 / g', 100],
+    ],
+  ],
+  pressure: [
+    '液压缸理论推力',
+    '按无杆腔静压力与活塞面积计算，忽略损失。',
+    [
+      ['压力 / MPa', 6],
+      ['缸径 / mm', 50],
+    ],
+  ],
+  blend: [
+    '胶液配比',
+    '按质量份分配总量，仅用于比例练习。',
+    [
+      ['总量 / g', 300],
+      ['甲组分 / 份', 2],
+      ['乙组分 / 份', 1],
+    ],
+  ],
+  error: [
+    '相对误差',
+    '测量值与参考值之差除以参考值。',
+    [
+      ['测量值', 102],
+      ['参考值', 100],
+    ],
+  ],
+  game: [
+    '星穹铁道 · 基础伤害估算',
+    '按文中基础伤害和防御系数估算，默认已破盾，忽略暴击、抗性及其他乘区。',
+    [
+      ['攻击力', 3000],
+      ['倍率 / %', 150],
+      ['敌人等级', 95],
+      ['减防 / %', 41],
+    ],
+  ],
+  recipe: recipe
+    ? ['按分量换算', '只换算原文有明确配比的部分。', [[recipe.base + ' / g', recipe.weight]]]
+    : [
+        '食材用量换算',
+        '填写原配方中任一食材的用量，按所需份数等比换算。',
+        [
+          ['原份数', 2],
+          ['目标份数', 3],
+          ['原用量 / g', 100],
+        ],
+      ],
+};
+const [name, description, fields] = tools[kind];
+---
+
+<details
+  class="calc panel"
+  data-calc={kind}
+  data-recipe={JSON.stringify(recipe)}
+  open={Astro.props.open}
+>
+  <summary>{name}</summary>
+  <p>{description}</p>
+  <div class="grid grid-cols-2 gap-3">
+    {fields.map(([label, val]) => (
+      <label>
+        {label}
+        <input type="number" min={kind === 'error' ? undefined : '0'} step="any" value={val} required />
+      </label>
+    ))}
+  </div>
+  <output aria-live="polite"></output>
+</details>

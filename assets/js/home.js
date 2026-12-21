@@ -1,3 +1,13 @@
+// Keep the original painting available if a smaller WebP fails to load.
+const art = document.querySelector('.painting img');
+function useOriginal() {
+  art.removeEventListener('error', useOriginal);
+  art.parentElement.querySelector('source')?.remove();
+  art.src = '/assets/images/background.jpg';
+}
+art.addEventListener('error', useOriginal);
+if (art.complete && !art.naturalWidth) useOriginal();
+
 class PostFeed extends HTMLElement {
   connectedCallback() {
     const list = this.querySelector('.article-list');
@@ -29,7 +39,7 @@ class PostFeed extends HTMLElement {
     more.addEventListener('click', showMore);
     random.addEventListener('click', () => {
       const card = cards[Math.floor(Math.random() * cards.length)];
-      location.assign(card.querySelector('a').href);
+      location.assign(card.querySelector('a').getAttribute('href'));
     });
     random.hidden = !cards.length;
     filters.hidden = false;

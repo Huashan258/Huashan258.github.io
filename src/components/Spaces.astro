@@ -1,0 +1,248 @@
+---
+import {
+  pages,
+  visible,
+  categories,
+  connected,
+  garden,
+  category,
+  topics,
+  type Post,
+} from '../lib/content';
+import Experiments from './Experiments.mdx';
+import Calculator from './Calculator.astro';
+import Card from './Card.astro';
+import Graph from './Graph.astro';
+const { url } = Astro.props;
+const years = [...new Set(visible.map((p) => p.date.slice(0, 4)))];
+const count = (posts: Post[]) => posts.reduce((n, p) => n + p.words, 0);
+const longest = Math.max(...categories.map((c) => c.posts.length));
+const books = [
+  [
+    '木材与材料',
+    '木材科学手册 · Wood Handbook',
+    '美国林产品实验室出版的木材工程参考书。',
+    'https://research.fs.usda.gov/treesearch/62200',
+  ],
+  ['编程', 'Python 中文文档', '语言参考、标准库与教程。', 'https://docs.python.org/zh-cn/3/'],
+  ['Web 开发', 'Flask 官方文档', '应用配置、请求与模板。', 'https://flask.palletsprojects.com/'],
+  ['数据分析', '统计方法手册', 'NIST 工程统计方法及案例。', 'https://www.itl.nist.gov/div898/handbook/'],
+];
+---
+
+<header class="page-heading">
+  <p class="eyebrow">HUASHAN　 /　{url.replaceAll('/', '').toUpperCase()}</p>
+  <h1>{pages[url]}</h1>
+</header>
+{url === '/lab/' && (
+  <div class="lab">
+    <Experiments />
+    <h2>项目手记</h2>
+    <div class="tile-grid">
+      {visible
+        .filter((p) => p.categories.includes('B站弹幕姬'))
+        .map((p) => (
+          <a class="panel" href={p.url}>
+            <strong>{p.title} ↗</strong>
+            <p>{p.description}</p>
+          </a>
+        ))}
+    </div>
+    <a href="https://github.com/Huashan258">GitHub 项目主页 ↗</a>
+  </div>
+)}
+{url === '/desk/' && (
+  <section id="desk">
+    <p>记录仅保存在此浏览器。清除网站数据后，记录和离线副本会一并清除。</p>
+    <div class="filters flex flex-wrap gap-2">
+      {['我的收藏', '最近阅读', '离线文章', '已读文章'].map((name, i) => (
+        <button
+          aria-pressed={i === 0 ? 'true' : 'false'}
+          data-tab={['star', 'seen', 'offline', 'done'][i]}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+    <div id="shelf" class="panel"></div>
+    <button id="clear-history">清空阅读历史</button>
+  </section>
+)}
+{url === '/graph/' && <Graph />}
+{url === '/library/' && (
+  <Fragment>
+    <h2>参考书目与文档</h2>
+    <div class="tile-grid">
+      {books.map(([topic, title, desc, href]) => (
+        <a class="panel resource" href={href}>
+          <span class="eyebrow">{topic}</span>
+          <h3>{title} ↗</h3>
+          <p>{desc}</p>
+        </a>
+      ))}
+    </div>
+    <h2>课程索引</h2>
+    <nav class="category-shortcuts">
+      {categories
+        .filter((c) => c.group === 'study')
+        .map((c) => (
+          <a href={c.url}>{c.name}</a>
+        ))}
+    </nav>
+    <h2>术语索引</h2>
+    <dl class="dictionary">
+      {Object.entries(garden.terms).map(([key, value]) => (
+        <div class="panel">
+          <dt>{key}</dt>
+          <dd>{String(value)}</dd>
+          {visible
+            .filter((p) => p.terms.includes(key))
+            .slice(0, 3)
+            .map((p) => (
+              <a href={p.url}>{p.title} ↗ </a>
+            ))}
+        </div>
+      ))}
+    </dl>
+  </Fragment>
+)}
+{url === '/games/' && (
+  <Fragment>
+    <div class="tile-grid">
+      {visible
+        .filter((p) => category(p)?.group === 'games')
+        .map((p) => (
+          <Card post={p} />
+        ))}
+    </div>
+    <h2>机制试算</h2>
+    <Calculator kind="game" open />
+    <h2>角色培养记录</h2>
+    <form id="training" class="panel">
+      <label>
+        角色名
+        <input name="hero" required maxlength="32" />
+      </label>
+      <label>
+        培养目标
+        <input name="goal" required maxlength="120" />
+      </label>
+      <button class="button-primary">保存到此浏览器</button>
+    </form>
+    <div id="goals"></div>
+  </Fragment>
+)}
+{url === '/kitchen/' && (
+  <Fragment>
+    <p>打开菜谱，按主料重量或人数换算。标注「原文配比」的菜谱已录入具体克数比例。</p>
+    <div class="tile-grid">
+      {visible
+        .filter((p) => p.categories.includes('食物'))
+        .map((p) => (
+          <a href={p.url} class="panel dish">
+            <span class="eyebrow">
+              {garden.recipes[p.title] ? '原文配比' : '按份换算'}　 /　{p.date}
+            </span>
+            <h2>{p.title} ↗</h2>
+            <p>
+              {p.body
+                .split('# 步骤')[0]
+                .split('调料')[0]
+                .split('食用')
+                .at(-1)
+                ?.replace(/\s*-\s*/g, ' · ')
+                .replace(/^ · /, '')
+                .trim()}
+            </p>
+          </a>
+        ))}
+    </div>
+    <Calculator kind="recipe" />
+  </Fragment>
+)}
+{url === '/timeline/' && (
+  <Fragment>
+    <p>按月回看写作足迹，包含每个分类的开篇。</p>
+    {[...new Set(visible.map((p) => p.date.slice(0, 7)))].map((month) => (
+      <section class="timeline">
+        <h2>{month}</h2>
+        {visible
+          .filter((p) => p.date.startsWith(month))
+          .map((p) => (
+            <a href={p.url}>
+              <time>{p.date.slice(8)} 日</time>
+              {p.title}
+              {category(p)?.posts[0] === p && <small>　{p.categories[0]} · 开篇</small>}
+            </a>
+          ))}
+      </section>
+    ))}
+  </Fragment>
+)}
+{url === '/stats/' && (
+  <Fragment>
+    <div class="stat-grid">
+      {[
+        [visible.length, '篇文章'],
+        [count(visible).toLocaleString('zh-CN'), '正文字符'],
+        [categories.length, '个分类'],
+        [new Set(visible.map((p) => p.date)).size, '个写作日'],
+      ].map(([n, label]) => (
+        <div class="panel">
+          <b>{n}</b>
+          {label}
+        </div>
+      ))}
+    </div>
+    <h2>创作热力图</h2>
+    <p>每格代表一天。颜色越深，发表的文章越多。选择有记录的日期可阅读当天文章。</p>
+    {years.map((year) => {
+      const annual = visible.filter((p) => p.date.startsWith(year));
+      const start = Date.UTC(Number(year), 0, 1);
+      const days = (Date.UTC(Number(year) + 1, 0, 1) - start) / 86400000;
+      return (
+        <section class="panel calendar">
+          <h3>
+            {year} 年 · {annual.length} 篇 · {count(annual).toLocaleString('zh-CN')} 字
+          </h3>
+          <div class="heatmap" style={'--offset:' + (((new Date(start).getUTCDay() + 6) % 7) + 1)}>
+            {Array.from({ length: days }, (_, i) => {
+              const date = new Date(start + i * 86400000).toISOString().slice(0, 10),
+                items = annual.filter((p) => p.date === date);
+              return items.length ? (
+                <button
+                  title={date + ' · ' + items.length + ' 篇'}
+                  aria-label={date + ' · ' + items.length + ' 篇'}
+                  data-day={date}
+                  style={'--weight:' + Math.min(100, 36 + items.length * 16) + '%'}
+                ></button>
+              ) : (
+                <i title={date}></i>
+              );
+            })}
+          </div>
+          <div class="day-output" aria-live="polite"></div>
+          <template>
+            {annual.map((p) => (
+              <a data-date={p.date} href={p.url}>
+                {p.date}　{p.title}
+              </a>
+            ))}
+          </template>
+        </section>
+      );
+    })}
+    <h2>分类分布</h2>
+    <div class="panel">
+      {[...categories]
+        .sort((a, b) => b.posts.length - a.posts.length)
+        .map((c) => (
+          <a class="bar" href={c.url}>
+            <span>{c.name}</span>
+            <progress value={c.posts.length} max={longest} />
+            {c.posts.length}
+          </a>
+        ))}
+    </div>
+  </Fragment>
+)}

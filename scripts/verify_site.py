@@ -85,7 +85,7 @@ class Page(HTMLParser):
                 self.canonical = attrs.get("href")
             if rel == "stylesheet":
                 self.styles.append(attrs.get("href", ""))
-        if "article-card" in attrs.get("class", "").split():
+        if "article-card" in (attrs.get("class") or "").split():
             self.awaiting_card_link = True
             if not self.in_template:
                 self.cards += 1
@@ -156,6 +156,12 @@ baseline = json.loads((ROOT / "baseline-urls.json").read_text(encoding="utf-8"))
 for url in baseline:
     check(target_path(url).is_file(), f"Old post URL missing: {url}")
 
+legacy = json.loads((ROOT / "tests/legacy-anchors.json").read_text(encoding="utf-8"))
+for url, anchors in legacy.items():
+    page = pages.get(target_path(url).resolve())
+    for anchor in anchors:
+        check(page and anchor in page.ids, f"Lost legacy heading: {url}#{anchor}")
+
 documents = json.loads((SITE / "assets/search.json").read_text(encoding="utf-8"))
 listed = []
 for file in (ROOT / "_posts").glob("*"):
@@ -181,12 +187,18 @@ check(home.card_urls == [unquote(item["url"]) for item in documents], "Filtered 
 check(not (SITE / "preview.py").exists(), "Preview tools must not be published")
 for file, page in pages.items():
     is_post = 'class="article-body"' in page.feed_content
-    check(any(path.endswith("/article.js") for path in page.scripts) == is_post, f"Incorrect reading script: {file}")
-    check(any(path.endswith("/home.js") for path in page.scripts) == (page is home), f"Incorrect homepage script: {file}")
+    check(any(urlsplit(path).path.endswith("/article.js") for path in page.scripts) == is_post, f"Incorrect reading script: {file}")
+    check(any(urlsplit(path).path.endswith("/home.js") for path in page.scripts) == (page is home), f"Incorrect homepage script: {file}")
     if is_post and re.search(r"<h[23]\b", page.feed_content):
         check("article-toc-list" in page.ids, f"Missing static table of contents: {file}")
 check("test1" not in {item["title"] for item in documents}, "Test post leaked into search")
 
+atom = {"a": "http://www.w3.org/2005/Atom"}
+entries = ET.parse(SITE / "feed.xml").findall("a:entry", atom)
+check([unquote(entry.findtext("a:id", namespaces=atom)) for entry in entries] ==
+      [ORIGIN + unquote(item["url"]) for item in documents[:20]], "Feed and search disagree")
+for asset in ("pagefind/pagefind.js", "manifest.webmanifest", "sw.js"):
+    check((SITE / asset).is_file(), f"Missing generated asset: {asset}")
 ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 sitemap = ET.parse(SITE / "sitemap.xml")
 locations = {unquote(node.text) for node in sitemap.findall(".//s:loc", ns)}
@@ -213,4 +225,4 @@ if errors:
     for error in errors:
         print("FAIL:", error)
     sys.exit(1)
-print(f"PASS: {len(pages)} pages, {len(baseline)} preserved article URLs, {len(documents)} searchable articles, {category_count} chronological category pages, images, anchors and SEO.")
+print(f"PASS: {len(pages)} pages, {len(baseline)} preserved article URLs, {sum(map(len, legacy.values()))} legacy anchors, {len(documents)} searchable articles, {category_count} chronological category pages, images, anchors and SEO.")

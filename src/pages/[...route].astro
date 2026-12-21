@@ -1,0 +1,45 @@
+---
+import { routes, config, categories, posts, pages, redirects } from '../lib/content';
+import Shell from '../components/Shell.astro';
+import Home from '../components/Home.astro';
+import Article from '../components/Article.astro';
+import Browse from '../components/Browse.astro';
+import Spaces from '../components/Spaces.astro';
+export function getStaticPaths() {
+  return routes.map((url) => ({
+    params: {
+      route:
+        url === '/'
+          ? undefined
+          : url
+              .slice(1)
+              .replace(/\/$/, '/directory-page')
+              .replace(/\.html$/, ''),
+    },
+    props: { url },
+  }));
+}
+const { url } = Astro.props;
+const post = posts.find((p) => p.url === url),
+  cat = categories.find((c) => c.url === url),
+  redirect = redirects.find((r) => r.url === url);
+const title = post?.title || cat?.name || redirect?.title || pages[url];
+const description = post?.description || cat?.description || title + ' · ' + config.description;
+---
+
+<Shell {title} {url} {description} {post} {redirect}>
+  {redirect ? (
+    <section>
+      <h1>{title}</h1>
+      <a href={redirect.target}>页面已迁移，继续阅读 →</a>
+    </section>
+  ) : post ? (
+    <Article {post} />
+  ) : url === '/' ? (
+    <Home />
+  ) : cat || ['/categories/', '/archives/', '/about/', '/404.html'].includes(url) ? (
+    <Browse {url} {cat} />
+  ) : (
+    <Spaces {url} />
+  )}
+</Shell>

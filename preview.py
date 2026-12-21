@@ -16,7 +16,7 @@ def main():
     if not (directory / "index.html").is_file():
         directory = root / "preview"
     if not (directory / "index.html").is_file():
-        parser.error("Run 'bundle exec jekyll build' first or supply a preview/ directory.")
+        parser.error("Run 'npm run build' first or supply a preview/ directory.")
     handler = partial(SimpleHTTPRequestHandler, directory=str(directory))
     try:
         server = ThreadingHTTPServer(("127.0.0.1", options.port), handler)

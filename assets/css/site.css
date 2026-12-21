@@ -1,30 +1,3 @@
-:root {
-  color-scheme: light dark;
-  --ink: #232139;
-  --muted: #69687d;
-  --paper: #f7f8fc;
-  --surface: #fff;
-  --line: #e5e6ef;
-  --purple: #6648d7;
-  --purple-dark: #5233bb;
-  --purple-soft: #eeeaff;
-  --width: min(1160px, calc(100% - 80px));
-  --shadow: 0 12px 44px #1915341c;
-}
-:root[data-theme="dark"] { color-scheme: dark; }
-:root[data-theme="light"] { color-scheme: light; }
-@supports (color: light-dark(white, black)) {
-  :root {
-    --ink: light-dark(#232139, #f1efff);
-    --muted: light-dark(#69687d, #b2afc8);
-    --paper: light-dark(#f7f8fc, #10101b);
-    --surface: light-dark(white, #1a1a2a);
-    --line: light-dark(#e5e6ef, #303146);
-    --purple: light-dark(#6648d7, #b9a6ff);
-    --purple-dark: light-dark(#5233bb, #d8ceff);
-    --purple-soft: light-dark(#eeeaff, #312853);
-  }
-}
 * { box-sizing: border-box; }
 html { scroll-padding-top: 96px; }
 body { margin: 0; color: var(--ink); background: var(--paper); font: 17px/1.8 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; -webkit-font-smoothing: antialiased; }
@@ -55,13 +28,7 @@ button, a, input, summary { -webkit-tap-highlight-color: transparent; }
 #site-navigation [aria-current]::after { content: ""; display: block; position: absolute; bottom: 0; left: 50%; width: 20px; margin-left: -10px; height: 3px; background: currentColor; border-radius: 4px; }
 .icon-button { display: grid; place-items: center; color: var(--ink); height: 40px; width: 40px; flex-shrink: 0; border-radius: 50%; }
 .icon-button:hover { color: var(--purple); background: var(--purple-soft); }
-.menu-toggle, .theme-toggle .icon:last-child { display: none; }
-[data-theme=dark] .theme-toggle .icon:first-child { display: none; }
-[data-theme=dark] .theme-toggle .icon:last-child { display: block; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .theme-toggle .icon:first-child { display: none; }
-  :root:not([data-theme]) .theme-toggle .icon:last-child { display: block; }
-}
+.menu-toggle { display: none; }
 .site-search { position: relative; width: clamp(160px, 17vw, 220px); font-size: 14px; }
 .site-search > .icon { position: absolute; left: 13px; top: 11px; color: var(--muted); pointer-events: none; }
 .site-search input { width: 100%; height: 39px; padding: 0 12px 0 39px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; }

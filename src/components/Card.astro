@@ -1,0 +1,28 @@
+---
+import { category } from '../lib/content';
+import Picture from './Picture.astro';
+import Icon from './Icon.astro';
+const { post } = Astro.props;
+const cat = category(post),
+  cover = post.cover || cat?.cover;
+---
+
+<article class="article-card" data-group={cat?.group || 'other'}>
+  <div class="feed-cover">
+    <Picture value={cover} />
+    {!cover && <b>{post.categories[0].slice(0, 1)}</b>}
+  </div>
+  <div class="article-card-meta">
+    <span class="tag">{post.categories[0]}</span>
+    <time>{post.date}</time>
+    <span>·</span>
+    <span>{post.minutes} 分钟阅读</span>
+  </div>
+  <h3>
+    <a href={post.url} data-story={post.url}>
+      {post.title}
+      <Icon name="arrow" />
+    </a>
+  </h3>
+  <p>{post.description}</p>
+</article>

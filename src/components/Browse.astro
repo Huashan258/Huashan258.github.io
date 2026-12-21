@@ -1,0 +1,124 @@
+---
+import { visible, topics, categories, pages, about } from '../lib/content';
+import type { Post } from '../lib/content';
+import Picture from './Picture.astro';
+interface Props {
+  url: string;
+  cat?: (typeof categories)[number];
+}
+const { url, cat } = Astro.props;
+const years = [...new Set(visible.map((p) => p.date.slice(0, 4)))];
+---
+
+{cat ? (
+  <section class="course" data-course={cat.name}>
+    <a href="/categories/">← 文章分类</a>
+    <header class="course-banner panel">
+      <div>
+        <p class="eyebrow">COURSE / {String(cat.posts.length).padStart(2, '0')}</p>
+        <h1>{cat.name}</h1>
+        <p>{cat.description}</p>
+        <div class="progress-box js-only">
+          <span></span>
+          <progress max={cat.posts.length} value="0"></progress>
+        </div>
+        <a class="button-primary continue" href={cat.posts[0].url}>
+          开始阅读 →
+        </a>
+      </div>
+      <Picture value={cat.cover} />
+    </header>
+    <ol class="category-post-list">
+      {cat.posts.map((p: Post, i: number) => (
+        <li>
+          <span class="category-article-number">{i + 1}</span>
+          <div class="category-article">
+            <time datetime={new Date(p.time).toISOString()}>{p.date}</time>
+            <h2>
+              <a class="category-article-link" data-chapter={p.url} href={p.url}>
+                {p.title}
+              </a>
+            </h2>
+            <p>{p.description}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+) : (
+  <Fragment>
+    <header class="page-heading">
+      <p class="eyebrow">HUASHAN / {url.replaceAll('/', '').toUpperCase()}</p>
+      <h1>{pages[url]}</h1>
+    </header>
+    {url === '/categories/' && (
+      <Fragment>
+        <nav class="category-shortcuts">
+          {topics.map((t) => (
+            <a href={'#' + t.id}>{t.name}</a>
+          ))}
+        </nav>
+        {topics.map((t) => (
+          <section id={t.id} class="category-group">
+            <div class="section-heading">
+              <h2>{t.name}</h2>
+              <span>{t.description}</span>
+            </div>
+            <div class="category-grid">
+              {t.categories
+                .map((name) => categories.find((c) => c.name === name && c.group === t.id))
+                .filter((c) => !!c)
+                .map((c) => (
+                  <article class="category-card" id={'category-' + c.name.toLowerCase()}>
+                    {c.aliases.map((alias) => (
+                      <span id={'category-' + alias.toLowerCase()}></span>
+                    ))}
+                    <a class="category-card-link" href={c.url}>
+                      <Picture value={c.cover} />
+                      <div class="category-card-body">
+                        <span class="topic-count">{c.posts.length} 篇文章</span>
+                        <h3>{c.name}</h3>
+                        <span class="category-description">{c.description}</span>
+                        <span class="category-card-action">查看目录 →</span>
+                      </div>
+                    </a>
+                  </article>
+                ))}
+            </div>
+          </section>
+        ))}
+      </Fragment>
+    )}
+    {url === '/archives/' && (
+      <Fragment>
+        <nav class="category-shortcuts">
+          <a href="/timeline/">时间轴</a>
+          <a href="/stats/">数据中心</a>
+          <a href="/desk/">收藏与历史</a>
+        </nav>
+        {years.map((year) => (
+          <section class="archive-year">
+            <h2>{year}</h2>
+            <ul class="compact-post-list">
+              {visible
+                .filter((p) => p.date.startsWith(year))
+                .map((p) => (
+                  <li>
+                    <a href={p.url}>{p.title}</a>
+                    <time>{p.date.slice(5)}</time>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))}
+      </Fragment>
+    )}
+    {url === '/about/' && <div class="page-body" set:html={about} />}
+    {url === '/404.html' && (
+      <div class="not-found">
+        <p class="error-number">404</p>
+        <a href="/">返回首页 →</a>
+      </div>
+    )}
+  </Fragment>
+)}

@@ -1,0 +1,24 @@
+---
+import type { image } from '../lib/content';
+interface Props {
+  value: ReturnType<typeof image>;
+  brand?: boolean;
+}
+const { value, brand } = Astro.props;
+---
+
+{value && (
+  <picture class={brand ? undefined : 'category-cover'} data-optional-cover={!brand || undefined}>
+    {value.thumb && <source type="image/webp" srcset={value.thumb} />}
+    <img
+      class={brand ? 'brand-avatar' : undefined}
+      src={value.url}
+      alt=""
+      width={brand ? 44 : 800}
+      height={brand ? 44 : 500}
+      decoding="async"
+      loading={brand ? 'eager' : 'lazy'}
+      data-fallback-image
+    />
+  </picture>
+)}

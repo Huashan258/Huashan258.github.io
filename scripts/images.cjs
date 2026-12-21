@@ -11,7 +11,7 @@ const output = path.join(root, 'assets', 'thumbnails');
 const readConfig = file => yaml.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 
 async function thumbnail(url, role, width, height) {
-  // Keep optional images and unsupported formats on the original Jekyll fallback.
+  // Keep optional images and unsupported formats on their original files.
   if (typeof url !== 'string' || !url.trim().startsWith('/assets/images/')) return;
   const source = path.resolve(root, '.' + decodeURIComponent(url.trim()));
   if (!source.startsWith(images + path.sep) || !/\.(png|jpe?g)$/i.test(source) || !fs.existsSync(source)) return;
@@ -26,6 +26,11 @@ async function thumbnail(url, role, width, height) {
 
 async function build() {
   fs.mkdirSync(output, {recursive: true});
+  for (const file of fs.readdirSync('_posts').filter(name=>/\.(md|markdown)$/.test(name))) {
+    const header = fs.readFileSync(path.join('_posts', file), 'utf8').split(/^---\s*$/m)[1];
+    const data = yaml.parse(header);
+    await thumbnail(data.cover || data.image, 'cover', 880, 550);
+  }
   await thumbnail(readConfig('_config.yml').avatar, 'avatar', 132, 132);
   for (const category of Object.values(readConfig('_data/categories.yml') || {})) {
     await thumbnail(category?.image, 'cover', 880, 550);

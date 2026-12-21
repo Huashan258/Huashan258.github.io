@@ -1,0 +1,204 @@
+---
+import { asset } from '../lib/content';
+import { config, pages, avatar } from '../lib/content';
+import Icon from './Icon.astro';
+import Picture from './Picture.astro';
+import '../styles/utilities.css';
+const { title, url, description, redirect, post } = Astro.props;
+const home = url === '/';
+const canonical = new URL(redirect?.target || url, config.url).href;
+const cover = post?.cover?.url || '/assets/images/background.webp';
+const primary = ['/', '/categories/', '/graph/', '/archives/'];
+const extras = [
+  '/desk/',
+  '/lab/',
+  '/kitchen/',
+  '/library/',
+  '/games/',
+  '/stats/',
+  '/timeline/',
+  '/about/',
+];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#26172e" />
+    <title>{title} | 华扇</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={config.author} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:type" content={post ? 'article' : 'website'} />
+    <meta property="og:title" content={title} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL(cover, config.url).href} />
+    {post && <meta property="article:published_time" content={new Date(post.time).toISOString()} />}
+    {post && (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: title,
+          datePublished: new Date(post.time).toISOString(),
+          author: { '@type': 'Person', name: config.author },
+          url: canonical,
+          description,
+        }).replaceAll('<', '\\u003c')}
+      />
+    )}
+    {redirect && <meta http-equiv="refresh" content={'0;url=' + encodeURI(redirect.target)} />}
+    {(redirect || post?.listed === false || url === '/404.html' || url === '/desk/') && (
+      <meta name="robots" content="noindex, follow" />
+    )}
+    <link rel="alternate" type="application/atom+xml" title="华扇" href="/feed.xml" />
+    <link rel="icon" href="/assets/images/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script is:inline>
+      try {
+        const root = document.documentElement;
+        for (const key of ['size', 'line-height', 'measure']) {
+          const val = Number(localStorage.getItem('hs-' + key));
+          if (val > 0) root.style.setProperty('--' + key, val + (key === 'line-height' ? '' : 'px'));
+        }
+      } catch {}
+    </script>
+    <link rel="stylesheet" href={asset('/assets/css/site.css')} />
+    <link rel="stylesheet" href={asset(home ? '/assets/css/home.css' : '/assets/css/reading.css')} />
+    <link rel="stylesheet" href={asset('/assets/css/garden.css')} />
+    {post?.math && (
+      <Fragment>
+        <link rel="stylesheet" href="/assets/vendor/katex/katex.min.css" />
+        <script is:inline defer src="/assets/vendor/katex/katex.min.js"></script>
+        <script is:inline defer src="/assets/vendor/katex/auto-render.min.js"></script>
+      </Fragment>
+    )}
+    <script is:inline defer src={asset('/assets/js/site.js')}></script>
+    <script is:inline type="module" src={asset('/assets/js/garden.js')}></script>
+    {home && <script is:inline type="module" src={asset('/assets/js/home.js')}></script>}
+    {post && <script is:inline type="module" src={asset('/assets/js/article.js')}></script>}
+    <noscript>
+      <style is:inline>
+        .site-search,
+        .menu-toggle,
+        .js-only {
+          display: none !important;
+        }
+        .header-inner {
+          height: auto;
+          flex-wrap: wrap;
+        }
+        #site-navigation {
+          display: flex;
+          position: static;
+          flex-wrap: wrap;
+          gap: 14px;
+          padding: 6px;
+        }
+      </style>
+    </noscript>
+  </head>
+  <body
+    class:list={[
+      'site-page',
+      home ? 'home-page' : post ? 'post-page' : 'garden-page',
+      { narrow: url === '/about/' || url === '/archives/' },
+    ]}
+  >
+    <span id="top" class="page-top"></span>
+    <a class="skip-link" href="#main-content">
+      跳到正文
+    </a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="/" class="site-brand" aria-label="华扇首页">
+          <span class="brand-mark" aria-hidden="true">
+            扇<Picture value={avatar} brand />
+          </span>
+          <strong>华扇的小家</strong>
+        </a>
+        <button
+          class="menu-toggle icon-button"
+          aria-label="展开导航"
+          aria-controls="site-navigation"
+          aria-expanded="false"
+        >
+          <Icon name="menu" />
+        </button>
+        <nav id="site-navigation" aria-label="主导航">
+          {primary.map((link) => (
+            <a href={link} aria-current={url === link ? 'page' : undefined}>
+              {pages[link]}
+            </a>
+          ))}
+          <details class="nav-more">
+            <summary>探索</summary>
+            <div>
+              {extras.map((link) => (
+                <a href={link}>{pages[link]}</a>
+              ))}
+            </div>
+          </details>
+        </nav>
+        <div class="site-search" role="search" data-index-url="/assets/search.json">
+          <label class="sr-only" for="search-input">
+            搜索文章
+          </label>
+          <Icon name="search" />
+          <input
+            type="search"
+            id="search-input"
+            placeholder="搜索文章…"
+            autocomplete="off"
+            aria-controls="search-results"
+          />
+          <kbd class="search-shortcut">/</kbd>
+          <div class="search-results" id="search-results" aria-label="搜索结果" hidden>
+            <p id="search-status" role="status"></p>
+            <ul id="search-list"></ul>
+          </div>
+        </div>
+        <button class="icon-button commands js-only" title="命令面板 Ctrl + K" aria-label="命令面板">
+          ⌘
+        </button>
+      </div>
+      {post && <div class="reading-progress" aria-hidden="true"></div>}
+    </header>
+    <main class="main-content" id="main-content" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p>© {new Date().getFullYear()} 华扇 · 记录学习，收藏生活。</p>
+      <nav>
+        <a href="/desk/">阅读室</a>
+        <a href="/about/">关于华扇</a>
+        <a href={'https://github.com/' + config.github_username}>GitHub ↗</a>
+        <a href={config.bilibili_url}>哔哩哔哩 ↗</a>
+        <a href="/feed.xml">RSS</a>
+        <a href="#top">回到顶部 ↑</a>
+      </nav>
+    </footer>
+    <dialog id="palette" aria-label="命令面板">
+      <div class="flex items-center justify-between">
+        <strong>命令面板</strong>
+        <button data-close aria-label="关闭">
+          ✕
+        </button>
+      </div>
+      <input type="search" placeholder="搜索页面或文章…" aria-label="搜索命令" autofocus />
+      <div class="command-items">
+        <button data-action="search">搜索全文　/</button>
+        {[...primary, ...extras].map((link) => (
+          <a href={link}>{pages[link]}</a>
+        ))}
+      </div>
+      <div id="quick-results"></div>
+    </dialog>
+  </body>
+</html>

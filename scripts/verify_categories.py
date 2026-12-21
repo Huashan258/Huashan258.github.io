@@ -20,7 +20,7 @@ class CategoryPage(HTMLParser):
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
-        classes = attrs.get("class", "").split()
+        classes = (attrs.get("class") or "").split()
         if tag == "h1":
             self.capture = "title"
         if tag == "a":

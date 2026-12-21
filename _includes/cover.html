@@ -1,7 +1,0 @@
-{% assign category = include.category %}
-    {% if category.image %}
-    <picture class="category-cover" data-optional-cover>
-      {% if category.thumbnail %}<source type="image/webp" srcset="{{ category.thumbnail | relative_url }}">{% endif %}
-      <img src="{{ category.image | relative_url | escape }}" alt="" width="640" height="400" decoding="async" loading="lazy" data-fallback-image>
-    </picture>
-    {% endif %}

@@ -1,15 +1,5 @@
 (function () {
   'use strict';
-  var theme = document.querySelector('.theme-toggle');
-  if (theme) {
-    theme.hidden = false;
-    theme.addEventListener('click', function () {
-      var root = document.documentElement;
-      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      root.dataset.theme = dark ? 'light' : 'dark';
-      try { localStorage.setItem('huashan-theme', root.dataset.theme); } catch {}
-    });
-  }
   document.querySelectorAll('img[data-fallback-image]').forEach(function (image) {
     function useDefault() {
       var source = image.parentElement && image.parentElement.querySelector('source');

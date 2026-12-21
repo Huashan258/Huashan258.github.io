@@ -7,3 +7,7 @@ vendor/bundle/
 node_modules/
 assets/thumbnails/
 __pycache__/
+
+.astro/
+public/assets/
+.astro-cache/

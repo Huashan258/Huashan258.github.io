@@ -21,6 +21,7 @@ if (article && typeof window.renderMathInElement === 'function') {
       { left: '\\(', right: '\\)', display: false },
       { left: '\\[', right: '\\]', display: true }
     ],
+    preProcess: tex => tex.replace(/(?<!\\)%/g, '\\%'),
     ignoredClasses: ['no-math', 'math-inline', 'math-block'],
     throwOnError: false
   });

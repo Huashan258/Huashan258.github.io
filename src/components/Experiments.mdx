@@ -1,0 +1,21 @@
+import Calculator from './Calculator.astro'
+
+## 课堂计算
+
+修改输入框里的数字，结果会随之更新。这里使用课堂简化模型，供对照笔记练习。
+
+<Calculator kind="wood" open />
+<Calculator kind="pressure" />
+<Calculator kind="blend" />
+<Calculator kind="error" />
+
+## 函数画板
+
+<figure class="panel plot">
+  <label>二次函数　y = a x²　<input type="range" min="-2" max="2" step="0.1" value="1" aria-label="二次项系数" /><output /></label>
+  <svg viewBox="0 0 400 210" aria-label="二次函数曲线">
+    <path d="M10 105H390M200 5V205" stroke="currentColor" opacity=".5"/>
+    <text x="375" y="99" fill="currentColor">x</text><text x="207" y="15" fill="currentColor">y</text>
+    <path class="curve" fill="none" stroke="var(--purple)" stroke-width="2.5"/>
+  </svg>
+</figure>
