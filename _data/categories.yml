@@ -3,6 +3,10 @@
 # 例如胶黏剂封面：image: "/assets/images/covers/adhesives.webp"
 # 可选 description 用于介绍分类；新分类即使未写在这里也会自动生成。
 
+林业基础:
+  # 封面参考《明日方舟》守林人精一立绘 https://prts.wiki/w/文件:立绘_守林人_1.png
+  image: "/assets/images/covers/lyjc.png"
+  description: "从林木的生长到木材的性质与利用。"
 木材干燥学:
   image: "/assets/images/covers/mcgz.png"
   description: "这个东西的坑真的填得完吗？"
