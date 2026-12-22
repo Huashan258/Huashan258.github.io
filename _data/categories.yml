@@ -10,6 +10,10 @@
 木材干燥学:
   image: "/assets/images/covers/mcgz.png"
   description: "从一块湿板到一窑锯材，学会测水分、读基准、查缺陷。"
+人造板工艺学:
+  # 封面参考《明日方舟》森蚺精一立绘 https://prts.wiki/w/文件:立绘_森蚺_1.png
+  image: "/assets/images/covers/rzb.png"
+  description: "从单板、刨花和纤维出发，看原料怎样变成一张板。"
 家具设计与开发:
   image: "/assets/images/covers/jiaju.png"
   description: "从选材、结构和透视图，到开料、装配与定制家具生产线。"
